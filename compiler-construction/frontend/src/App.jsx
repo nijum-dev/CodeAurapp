@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import "./styles/App.css";
 
 const starterCode = {
-Java: `public class Test {
+Java: `public class MyProgram {
     public static void main(String[] args) {
         int a = 10;
         int b = 20;
@@ -82,6 +82,9 @@ function Phase({ number, title, status, children }) {
 }
 
 export default function App() {
+    const [theme, setTheme] = useState(
+        () => localStorage.getItem("compiler-theme") === "dark" ? "dark" : "light"
+    );
     const [language, setLanguage] = useState("Java");
     const [source, setSource] = useState(starterCode.Java);
     const [files, setFiles] = useState(starterFiles);
@@ -93,6 +96,12 @@ export default function App() {
     const [outputModalOpen, setOutputModalOpen] = useState(false);
     const [inputSubmitted, setInputSubmitted] = useState(false);
     const lineNumbersRef = useRef(null);
+
+    useEffect(() => {
+        document.documentElement.dataset.theme = theme;
+        localStorage.setItem("compiler-theme", theme);
+    }, [theme]);
+
     const lineCount = source.split("\n").length;
     const lineNumbers = Array.from(
         { length: lineCount },
@@ -239,7 +248,7 @@ export default function App() {
         try {
             const apiUrl =
                 import.meta.env.VITE_API_URL ||
-                "/api/compile";
+                "https://codeaurapp.onrender.com/api/compile";
 
             const response = await fetch(apiUrl, {
                 method: "POST",
@@ -411,6 +420,20 @@ export default function App() {
                             <option value="C++">C++</option>
                         </select>
                     </label>
+                    <button
+                        type="button"
+                        className="theme-toggle"
+                        onClick={() =>
+                            setTheme(current => current === "dark" ? "light" : "dark")
+                        }
+                        aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+                        title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+                    >
+                        <span aria-hidden="true">
+                            {theme === "dark" ? "☀" : "☾"}
+                        </span>
+                        {theme === "dark" ? "Light mode" : "Dark mode"}
+                    </button>
                 </div>
             </header>
 
@@ -540,7 +563,9 @@ export default function App() {
                         placeholder={`Write ${language} code here...`}
                     />
                 </div>
+            
             </section>
+
 
             {/* COMPILATION RESULTS */}
 
@@ -556,6 +581,11 @@ export default function App() {
                                 : "✕ Compilation Failed"}
                         </span>
                     </div>
+                    {language === "Java" && result.className && (
+                        <p className="hint">
+                            Compiled Java class: {result.className}
+                        </p>
+                    )}
 
                     {/* DIAGNOSTICS */}
 
